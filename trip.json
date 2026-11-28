@@ -1,37 +1,94 @@
 {
+  "id": "taiwan-trip",
   "tripName": "Taiwan Trip",
+  "tripCurrency": "TWD",
+  "homeCurrency": "SGD",
   "rate": 24,
   "members": [
-    { "id": "koko", "name": "Koko" },
-    { "id": "sher", "name": "Sher" },
-    { "id": "jer", "name": "Jer" },
-    { "id": "paula", "name": "Paula" },
-    { "id": "john", "name": "John" }
+    {
+      "id": "koko",
+      "name": "Koko"
+    },
+    {
+      "id": "sher",
+      "name": "Sher"
+    },
+    {
+      "id": "jer",
+      "name": "Jer"
+    },
+    {
+      "id": "paula",
+      "name": "Paula"
+    },
+    {
+      "id": "john",
+      "name": "John"
+    }
   ],
   "expenses": [
     {
-      "id": "seed-sher-500", "created": 1, "date": "2026-11-28",
-      "desc": "From Sher's pinned msg", "amount": 500, "currency": "TWD",
-      "paidBy": "sher", "splitMode": "equal",
-      "split": { "koko": true, "sher": true, "jer": true, "paula": true, "john": true }
+      "id": "seed-sher-500",
+      "created": 1,
+      "date": "2026-11-28",
+      "desc": "From Sher's pinned msg",
+      "amount": 500,
+      "currency": "TWD",
+      "paidBy": "sher",
+      "splitMode": "equal",
+      "split": {
+        "koko": true,
+        "sher": true,
+        "jer": true,
+        "paula": true,
+        "john": true
+      }
     },
     {
-      "id": "seed-jer-140", "created": 2, "date": "2026-11-28",
-      "desc": "From Sher's pinned msg", "amount": 140, "currency": "TWD",
-      "paidBy": "jer", "splitMode": "equal",
-      "split": { "koko": true, "sher": true, "jer": true, "paula": true, "john": true }
+      "id": "seed-jer-140",
+      "created": 2,
+      "date": "2026-11-28",
+      "desc": "From Sher's pinned msg",
+      "amount": 140,
+      "currency": "TWD",
+      "paidBy": "jer",
+      "splitMode": "equal",
+      "split": {
+        "koko": true,
+        "sher": true,
+        "jer": true,
+        "paula": true,
+        "john": true
+      }
     },
     {
-      "id": "seed-paula-john-70", "created": 3, "date": "2026-11-28",
-      "desc": "Paula to John", "amount": 70, "currency": "TWD",
-      "paidBy": "john", "splitMode": "equal",
-      "split": { "paula": true }
+      "id": "seed-paula-john-70",
+      "created": 3,
+      "date": "2026-11-28",
+      "desc": "Paula to John",
+      "amount": 70,
+      "currency": "TWD",
+      "paidBy": "john",
+      "splitMode": "equal",
+      "split": {
+        "paula": true
+      }
     },
     {
-      "id": "seed-hsr", "created": 4, "date": "2026-11-28",
-      "desc": "HSR tix (700 each)", "amount": 2800, "currency": "TWD",
-      "paidBy": "john", "splitMode": "equal",
-      "split": { "koko": true, "sher": true, "jer": true, "paula": true }
+      "id": "seed-hsr",
+      "created": 4,
+      "date": "2026-11-28",
+      "desc": "HSR tix (700 each)",
+      "amount": 2800,
+      "currency": "TWD",
+      "paidBy": "john",
+      "splitMode": "equal",
+      "split": {
+        "koko": true,
+        "sher": true,
+        "jer": true,
+        "paula": true
+      }
     }
   ],
   "payments": []

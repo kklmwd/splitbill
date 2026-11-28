@@ -61,3 +61,22 @@ test('recorded payments reduce what is owed', () => {
   const t = C.settle(C.balances(state));
   assert.deepEqual(t, [{ from: 'c', to: 'a', cents: 10000 }]);
 });
+
+test('other currencies: home-currency amounts convert, trip-currency amounts do not', () => {
+  const base = { amount: 100, splitMode: 'equal', split: { a: true } };
+  // spending JPY, home MYR, 1 MYR = 33 JPY
+  assert.equal(C.expenseTripCents({ ...base, currency: 'JPY' }, 33, 'MYR', 'JPY'), 10000);
+  assert.equal(C.expenseTripCents({ ...base, currency: 'MYR' }, 33, 'MYR', 'JPY'), 330000);
+  // same home and trip currency never converts, whatever the stored rate
+  assert.equal(C.expenseTripCents({ ...base, currency: 'SGD' }, 24, 'SGD', 'SGD'), 10000);
+});
+
+test('balances use the group currencies from state', () => {
+  const state = {
+    rate: 33, homeCurrency: 'MYR', tripCurrency: 'JPY', members,
+    expenses: [{ amount: 3000, currency: 'JPY', paidBy: 'a', splitMode: 'equal', split: eq(['a', 'b', 'c']) }],
+    payments: [],
+  };
+  const t = C.settle(C.balances(state));
+  assert.deepEqual(t.map((x) => x.cents), [100000, 100000]);
+});

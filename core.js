@@ -9,10 +9,13 @@
   const toCents = (n) => Math.round(Number(n) * 100);
   const fromCents = (c) => c / 100;
 
-  // rate = how many TWD one SGD buys (e.g. 24.1)
-  function expenseTWDCents(expense, rate) {
+  // All totals are in the trip (spending) currency. rate = how many trip-currency units one
+  // home-currency unit buys (e.g. 1 SGD = 24.1 TWD). An amount entered in the home currency is
+  // converted; anything else is taken as trip currency. Defaults keep the original TWD/SGD trip working.
+  function isHome(currency, home, trip) { return currency === home && home !== trip; }
+  function expenseTripCents(expense, rate, home = 'SGD', trip = 'TWD') {
     const amt = Number(expense.amount) || 0;
-    return expense.currency === 'SGD' ? toCents(amt * rate) : toCents(amt);
+    return isHome(expense.currency, home, trip) ? toCents(amt * rate) : toCents(amt);
   }
 
   // Split `total` cents across `ids` in proportion to `weights`, distributing
@@ -36,8 +39,8 @@
   // splitMode: 'equal'  -> split = { id: true } for each participant
   //            'shares' -> split = { id: weight }
   //            'exact'  -> split = { id: amount in the expense's currency }
-  function expenseShares(expense, rate) {
-    const total = expenseTWDCents(expense, rate);
+  function expenseShares(expense, rate, home, trip) {
+    const total = expenseTripCents(expense, rate, home, trip);
     const split = expense.split || {};
     const ids = Object.keys(split).filter((id) => {
       const v = split[id];
@@ -73,20 +76,23 @@
   }
 
   // Returns { memberId: { paid, owed, net } } in TWD cents. net > 0 means they are owed money.
+  const cur = (state) => [state.homeCurrency || 'SGD', state.tripCurrency || 'TWD'];
+
   function balances(state) {
+    const [home, trip] = cur(state);
     const out = {};
     state.members.forEach((m) => (out[m.id] = { paid: 0, owed: 0, net: 0 }));
     state.expenses.forEach((e) => {
-      const total = expenseTWDCents(e, state.rate);
+      const total = expenseTripCents(e, state.rate, home, trip);
       if (out[e.paidBy]) out[e.paidBy].paid += total;
-      const shares = expenseShares(e, state.rate);
+      const shares = expenseShares(e, state.rate, home, trip);
       Object.entries(shares).forEach(([id, c]) => {
         if (out[id]) out[id].owed += c;
       });
     });
     (state.payments || []).forEach((p) => {
       // a recorded repayment: `from` paid `to` money directly
-      const c = p.currency === 'SGD' ? toCents(p.amount * state.rate) : toCents(p.amount);
+      const c = isHome(p.currency, home, trip) ? toCents(p.amount * state.rate) : toCents(p.amount);
       if (out[p.from]) out[p.from].paid += c;
       if (out[p.to]) out[p.to].owed += c;
     });
@@ -117,13 +123,14 @@
   }
 
   function categoryTotals(state) {
+    const [home, trip] = cur(state);
     const out = {};
     state.expenses.forEach((e) => {
       const k = e.category || 'Other';
-      out[k] = (out[k] || 0) + expenseTWDCents(e, state.rate);
+      out[k] = (out[k] || 0) + expenseTripCents(e, state.rate, home, trip);
     });
     return out;
   }
 
-  return { toCents, fromCents, expenseTWDCents, allocate, expenseShares, exactRemainder, validateExpense, balances, settle, categoryTotals };
+  return { toCents, fromCents, expenseTripCents, expenseTWDCents: expenseTripCents, allocate, expenseShares, exactRemainder, validateExpense, balances, settle, categoryTotals };
 });

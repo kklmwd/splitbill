@@ -1,5 +1,14 @@
 # splitbill
 
+## Groups
+
+Anyone can start their own group at **`https://kklmwd.github.io/splitbill/?new`**:
+enter a group name, the currency you're spending in, your home currency, your name and your friends' names.
+Then **People & data → Share invite link** sends the group to friends. When they open it, they tap their name
+(or add themselves) and are in. One phone can hold several groups; tap the group name at the top to switch.
+
+The plain link (`https://kklmwd.github.io/splitbill/`) still opens the original Taiwan trip for first-time visitors.
+
 A small, offline-friendly web app for logging group-trip expenses and splitting the bill.
 Built for a Taiwan trip: amounts are tracked in **TWD**, with **SGD** equivalents shown everywhere.
 
