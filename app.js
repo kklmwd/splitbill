@@ -156,6 +156,7 @@
       <div class="muted">Data is saved on this device only. To sync the group, one person keeps the log and shares a link, or send the backup file around.</div>
       <div class="actions">
         <button id="shareLink">Copy share link</button>
+        <button id="loadShared">Reload group's shared data</button>
         <button id="exportJson">Download backup</button>
         <button id="importJson">Restore backup</button>
         <button id="exportCsv">Export CSV</button>
@@ -392,6 +393,25 @@
     try { replaceState(JSON.parse(b64dec(m[1])), 'shared link'); } catch (_) { toast('That share link is broken'); }
   }
 
+  // trip.json (next to index.html) holds the group's shared starting data.
+  // A first-time visitor with nothing saved gets it automatically.
+  async function fetchShared() {
+    const r = await fetch('trip.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('no trip.json');
+    return r.json();
+  }
+  async function loadSharedIfEmpty() {
+    let hasLocal = false;
+    try { hasLocal = !!localStorage.getItem(KEY); } catch (_) {}
+    if (hasLocal || location.hash.startsWith('#data=')) return;
+    try { state = normalize(await fetchShared()); save(); } catch (_) {}
+  }
+
+  $('main').addEventListener('click', async (ev) => {
+    if (!ev.target.closest('#loadShared')) return;
+    try { replaceState(await fetchShared(), 'shared trip file'); } catch (_) { toast('Could not load the shared trip file'); }
+  });
+
   render();
-  checkHash();
+  loadSharedIfEmpty().then(checkHash);
 })();

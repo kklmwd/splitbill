@@ -3,26 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#0b0d1a">
+<meta name="color-scheme" content="dark">
 <title>Trip Split Bill</title>
 <style>
+  /* Always-dark "Taipei night market" theme: deep indigo night, warm lantern-amber accent */
   :root {
-    --bg: #f6f7f9; --card: #ffffff; --text: #16191d; --muted: #5d6673; --line: #e3e6ea;
-    --accent: #0f766e; --accent-ink: #ffffff; --accent-soft: #e6f3f1;
-    --pos: #0b7a3e; --neg: #b42318; --warn-bg: #fff4e5; --warn: #8a4b00;
-    --radius: 12px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #0f1215; --card: #181c21; --text: #e9ecef; --muted: #9aa3ad; --line: #2a3038;
-      --accent: #2dd4bf; --accent-ink: #062a26; --accent-soft: #12302c; --pos: #4ade80; --neg: #f87171;
-      --warn-bg: #3a2a10; --warn: #fbbf24; }
+    color-scheme: dark;
+    --bg: #0b0d1a; --card: #151830; --card-2: #1c2040; --text: #eef0fb; --muted: #9ba1c4; --line: #2a2f55;
+    --accent: #ffb547; --accent-2: #ff6b5a; --accent-ink: #1d1203; --accent-soft: #3a2d1a;
+    --pos: #5fe3a1; --neg: #ff8080; --warn-bg: #3d2a12; --warn: #ffc86b;
+    --radius: 14px;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body { background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-image: radial-gradient(1200px 500px at 85% -10%, rgba(255, 107, 90, .13), transparent 60%),
+      radial-gradient(900px 500px at -10% 10%, rgba(255, 181, 71, .08), transparent 60%);
+    background-attachment: fixed; min-height: 100vh;
     padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 16px 10px; position: sticky; top: 0; z-index: 5; }
-  header h1 { margin: 0; font-size: 18px; }
+  header { background: rgba(11, 13, 26, .82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line); padding: 14px 16px 10px; position: sticky; top: 0; z-index: 5; }
+  header h1 { margin: 0; font-size: 19px; letter-spacing: .01em; }
+  header h1::before { content: "🏮 "; }
+  .big { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .card { box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.25); }
+  input, select, textarea { background: var(--card-2) !important; }
+  .fab { background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important; border: 0 !important; box-shadow: 0 6px 20px rgba(255, 107, 90, .35) !important; }
   .rate { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--muted); font-size: 13px; flex-wrap: wrap; }
   .rate input { width: 80px; }
   main { max-width: 720px; margin: 0 auto; padding: 16px; }
@@ -67,7 +74,8 @@
   .picks { display: flex; flex-wrap: wrap; gap: 8px; }
   .pick { border-radius: 999px; padding: 10px 16px; min-height: 44px; background: var(--bg); }
   .pick[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
-  input.amount { font-size: 28px; font-weight: 700; padding: 10px 12px; }
+  input.amount::-webkit-outer-spin-button, input.amount::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input.amount { -moz-appearance: textfield; appearance: textfield; font-size: 28px; font-weight: 700; padding: 10px 12px; }
   button.link { border: 0; background: none; padding: 0 0 0 6px; color: var(--accent); font-size: 13px; text-decoration: underline; }
   .empty { text-align: center; color: var(--muted); padding: 28px 10px; }
   .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(140px + env(safe-area-inset-bottom)); background: var(--text);

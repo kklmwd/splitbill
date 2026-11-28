@@ -11,7 +11,11 @@ Built for a Taiwan trip: amounts are tracked in **TWD**, with **SGD** equivalent
 - **Exchange rate:** set `1 SGD = x TWD` by hand, or tap **Live rate** (from open.er-api.com).
 - **Share and back up:** copy a share link (the whole log is in the URL), download/restore a JSON backup, or export a CSV for Excel/Sheets.
 
-Data is stored in the browser's `localStorage` on each device. There is no server.
+**Shared starting data:** `trip.json` holds the group's people and expenses. Anyone opening the site for the
+first time gets that data automatically. To pull in later updates to `trip.json`, use
+**People & data → Reload group's shared data**.
+
+After that first load, data is stored in the browser's `localStorage` on each device. There is no server.
 To keep the group in sync, the easiest approach is for one person to log everything and send a share link
 when people want to see it. A link opened on another phone replaces that phone's copy, after asking first.
 
