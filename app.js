@@ -2,7 +2,6 @@
   'use strict';
   const C = window.SplitCore;
   const KEY = 'splitbill.v1';
-  const CATEGORIES = ['Food', 'Transport', 'Lodging', 'Activities', 'Shopping', 'Other'];
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const uid = () => Math.random().toString(36).slice(2, 10);
@@ -88,10 +87,10 @@
           lastDate = e.date; open = true;
         }
         const c = C.expenseTWDCents(e, state.rate);
-        const n = Object.keys(C.expenseShares(e, state.rate)).length;
-        const orig = e.currency === 'SGD' ? ` <span class="muted">(S$${Number(e.amount).toFixed(2)})</span>` : '';
-        html += `<div class="exp" data-edit="${e.id}"><div class="row"><div><b>${esc(e.desc)}</b>${orig}
-          <div class="muted"><span class="chip">${esc(e.category)}</span>${esc(name(e.paidBy))} paid · split ${n} way${n === 1 ? '' : 's'}${e.splitMode !== 'equal' ? ' (' + e.splitMode + ')' : ''}</div></div>
+        const ids = Object.keys(C.expenseShares(e, state.rate));
+        const forWho = ids.length === state.members.length ? 'everyone' : ids.map(name).join(', ');
+        html += `<div class="exp" data-edit="${e.id}"><div class="row"><div><b>${esc(name(e.paidBy))}</b> paid for ${esc(forWho)}
+          ${e.desc ? `<div class="muted">${esc(e.desc)}</div>` : ''}</div>
           <div class="num">${twd(c)}<div class="muted">≈ ${sgd(c)}</div></div></div></div>`;
       });
       if (open) html += '</div>';
@@ -124,17 +123,6 @@
         <div class="num ${cls}">${label === 'square' ? 'square' : label + ' ' + twd(Math.abs(b.net))}<div class="muted">${b.net ? '≈ ' + sgd(Math.abs(b.net)) : ''}</div></div></div>`;
     });
     html += `</div>`;
-
-    const cats = Object.entries(C.categoryTotals(state)).sort((a, b) => b[1] - a[1]);
-    if (cats.length) {
-      const max = cats[0][1];
-      html += `<div class="card"><h2>By category</h2>`;
-      cats.forEach(([k, v]) => {
-        html += `<div style="margin:8px 0"><div class="row"><span>${esc(k)}</span><span class="num">${both(v)}</span></div>
-          <div class="bar" style="width:${Math.max(2, (v / max) * 100)}%"></div></div>`;
-      });
-      html += `</div>`;
-    }
 
     if (state.payments.length) {
       html += `<div class="card"><h2>Recorded repayments</h2>`;
@@ -176,100 +164,69 @@
     el.innerHTML = html;
   }
 
-  // ---------- expense form ----------
+  // ---------- expense form (deliberately minimal: amount, who paid, who it was for) ----------
   let draft = null;
   function openExpense(id) {
     if (!state.members.length) { tab = 'settings'; render(); return; }
     const existing = state.expenses.find((e) => e.id === id);
-    draft = existing ? JSON.parse(JSON.stringify(existing)) : {
-      id: null, desc: '', amount: '', currency: 'TWD', date: today(), category: 'Food',
-      paidBy: state.lastPayer && state.members.some((m) => m.id === state.lastPayer) ? state.lastPayer : state.members[0].id,
-      splitMode: 'equal', split: Object.fromEntries(state.members.map((m) => [m.id, true])), notes: '',
-    };
+    const allIds = state.members.map((m) => m.id);
+    if (existing) {
+      // older entries may use other split modes; show them as "split among these people"
+      const ids = Object.keys(C.expenseShares(existing, state.rate));
+      draft = { ...JSON.parse(JSON.stringify(existing)), forIds: ids.length ? ids : allIds };
+    } else {
+      const last = state.lastPayer && allIds.includes(state.lastPayer) ? state.lastPayer : null;
+      draft = { id: null, desc: '', amount: '', paidBy: last, forIds: allIds.slice() };
+    }
     renderForm();
     $('#expDialog').showModal();
-    if (!existing) setTimeout(() => $('#f-desc').focus(), 50);
+    setTimeout(() => $('#f-amount').focus(), 50);
+  }
+
+  function chips(kind, selected) {
+    return state.members.map((m) =>
+      `<button type="button" class="pick" data-${kind}="${m.id}" aria-pressed="${selected(m.id)}">${esc(m.name)}</button>`).join('');
   }
 
   function renderForm() {
     const d = draft;
-    const f = $('#expForm');
-    const opts = (arr, sel) => arr.map(([v, l]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(l)}</option>`).join('');
-    f.innerHTML = `<div class="row"><h2 style="margin:0;font-size:17px">${d.id ? 'Edit expense' : 'New expense'}</h2>
-      <button type="button" class="small" data-close>✕</button></div>
-      <label for="f-desc">What for</label><input id="f-desc" value="${esc(d.desc)}" placeholder="e.g. Din Tai Fung dinner" autocomplete="off">
-      <div class="grid3"><div><label for="f-amount">Amount</label>
-        <input id="f-amount" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(d.amount)}" placeholder="0"></div>
-        <div><label for="f-cur">Currency</label><select id="f-cur">${opts([['TWD', 'TWD'], ['SGD', 'SGD']], d.currency)}</select></div></div>
-      <div class="muted" id="f-conv" style="margin-top:4px"></div>
-      <div class="grid2"><div><label for="f-paid">Paid by</label><select id="f-paid">${opts(state.members.map((m) => [m.id, m.name]), d.paidBy)}</select></div>
-        <div><label for="f-cat">Category</label><select id="f-cat">${opts(CATEGORIES.map((c) => [c, c]), d.category)}</select></div></div>
-      <label for="f-date">Date</label><input id="f-date" type="date" value="${esc(d.date)}">
-      <label>Split</label>
-      <div class="seg" role="group">${['equal', 'shares', 'exact'].map((m) =>
-        `<button type="button" data-mode="${m}" aria-pressed="${d.splitMode === m}">${m === 'equal' ? 'Equally' : m === 'shares' ? 'By shares' : 'Exact amounts'}</button>`).join('')}</div>
-      <div id="f-split" style="margin-top:6px"></div>
-      <label for="f-notes">Notes (optional)</label><input id="f-notes" value="${esc(d.notes || '')}" autocomplete="off">
+    const everyone = d.forIds.length === state.members.length;
+    $('#expForm').innerHTML = `<div class="row"><h2 style="margin:0;font-size:17px">${d.id ? 'Edit' : 'Add'} expense</h2>
+      <button type="button" class="small" data-close aria-label="Close">✕</button></div>
+      <label for="f-amount">Amount (NT$)</label>
+      <input id="f-amount" class="amount" type="number" inputmode="decimal" step="1" min="0" value="${esc(d.amount)}" placeholder="0">
+      <label>Who paid?</label>
+      <div class="picks">${chips('payer', (id) => id === d.paidBy)}</div>
+      <label>For whom? <button type="button" class="link" data-everyone>${everyone ? 'clear' : 'everyone'}</button></label>
+      <div class="picks">${chips('for', (id) => d.forIds.includes(id))}</div>
+      <div class="muted" id="f-each" style="margin-top:8px"></div>
+      <label for="f-desc">What for (optional)</label>
+      <input id="f-desc" value="${esc(d.desc)}" placeholder="e.g. dinner" autocomplete="off">
       <div id="f-err"></div>
       <div class="actions" style="justify-content:space-between">
         ${d.id ? '<button type="button" class="danger" data-delete>Delete</button>' : '<span></span>'}
-        <div class="actions" style="margin:0"><button type="button" data-close>Cancel</button><button type="button" class="primary" data-save>Save</button></div>
+        <button type="button" class="primary" data-save>Save</button>
       </div>`;
-    renderSplit();
+    updateEach();
   }
 
-  function renderSplit() {
-    const d = draft;
-    const shares = C.expenseShares({ ...d, amount: Number(d.amount) || 0 }, state.rate);
-    const head = d.splitMode === 'equal' ? 'Include' : d.splitMode === 'shares' ? 'Shares' : `Amount (${d.currency})`;
-    let html = `<div class="split-row muted" style="border-top:0"><span>Person</span><span>${head}</span><span class="num">Share</span></div>`;
-    state.members.forEach((m) => {
-      const v = d.split[m.id];
-      const input = d.splitMode === 'equal'
-        ? `<input type="checkbox" data-split="${m.id}" ${v ? 'checked' : ''} aria-label="Include ${esc(m.name)}">`
-        : `<input type="number" inputmode="decimal" min="0" step="${d.splitMode === 'shares' ? '1' : '0.01'}" data-split="${m.id}" value="${v === true ? 1 : esc(v ?? '')}" placeholder="0">`;
-      html += `<div class="split-row"><span>${esc(m.name)}</span>${input}<span class="num">${shares[m.id] ? twd(shares[m.id]) : '—'}</span></div>`;
-    });
-    if (d.splitMode === 'equal') {
-      html += `<div class="actions" style="margin-top:6px"><button type="button" class="small" data-all="1">All</button><button type="button" class="small" data-all="0">None</button></div>`;
-    }
-    if (d.splitMode === 'exact' && Number(d.amount) > 0) {
-      const r = C.exactRemainder(d);
-      html += `<div class="muted" style="margin-top:6px">${r === 0 ? '✓ Adds up' : `${Math.abs(r).toFixed(2)} ${d.currency} ${r > 0 ? 'left to assign' : 'too much'}`}</div>`;
-    }
-    $('#f-split').innerHTML = html;
-    const amt = Number(d.amount) || 0;
-    $('#f-conv').textContent = amt ? (d.currency === 'TWD'
-      ? `≈ S$${(amt / state.rate).toFixed(2)}` : `≈ NT$${Math.round(amt * state.rate).toLocaleString('en-US')} at ${state.rate}`) : '';
-  }
-
-  function setMode(mode) {
-    const prev = draft.splitMode;
-    if (prev === mode) return;
-    const included = state.members.filter((m) => (prev === 'equal' ? !!draft.split[m.id] : Number(draft.split[m.id]) > 0)).map((m) => m.id);
-    const ids = included.length ? included : state.members.map((m) => m.id);
-    draft.splitMode = mode;
-    if (mode === 'equal') draft.split = Object.fromEntries(ids.map((id) => [id, true]));
-    else if (mode === 'shares') draft.split = Object.fromEntries(ids.map((id) => [id, 1]));
-    else {
-      // prefill exact amounts with the current equal split so users only tweak
-      const shares = C.allocate(C.toCents(Number(draft.amount) || 0), ids, ids.map(() => 1));
-      draft.split = Object.fromEntries(ids.map((id) => [id, shares[id] / 100]));
-    }
-    renderForm();
+  function updateEach() {
+    const amt = Number(draft.amount) || 0;
+    const n = draft.forIds.length;
+    const c = C.toCents(amt);
+    $('#f-each').innerHTML = amt
+      ? `≈ S$${(amt / state.rate).toFixed(2)}` + (n ? ` · <b>${twd(c / n)}</b> each for ${n} ${n === 1 ? 'person' : 'people'}` : '')
+      : '';
   }
 
   function saveExpense() {
     const d = draft;
-    d.desc = $('#f-desc').value.trim();
-    d.notes = $('#f-notes').value.trim();
-    d.amount = Number(d.amount);
-    const split = {};
-    Object.entries(d.split).forEach(([id, v]) => {
-      if (d.splitMode === 'equal') { if (v) split[id] = true; }
-      else if (Number(v) > 0) split[id] = Number(v);
-    });
-    const exp = { ...d, split };
+    const exp = {
+      id: d.id, created: d.created, date: d.date || today(),
+      desc: (d.desc || '').trim(), notes: d.notes || '', category: d.category || '',
+      amount: Number(d.amount), currency: 'TWD', paidBy: d.paidBy,
+      splitMode: 'equal', split: Object.fromEntries(d.forIds.map((id) => [id, true])),
+    };
     const errs = C.validateExpense(exp, state.members);
     if (errs.length) { $('#f-err').innerHTML = `<div class="err">${errs.map(esc).join('<br>')}</div>`; return; }
     if (exp.id) state.expenses = state.expenses.map((e) => (e.id === exp.id ? exp : e));
@@ -280,34 +237,27 @@
     toast('Saved');
   }
 
-  // form events
   const form = $('#expForm');
   form.addEventListener('input', (ev) => {
-    const t = ev.target;
-    if (t.id === 'f-desc') draft.desc = t.value;
-    else if (t.id === 'f-notes') draft.notes = t.value;
-    else if (t.id === 'f-amount') { draft.amount = t.value; renderSplitKeepFocus(); }
-    else if (t.dataset.split && t.type !== 'checkbox') { draft.split[t.dataset.split] = t.value; renderSplitKeepFocus(t); }
-  });
-  form.addEventListener('change', (ev) => {
-    const t = ev.target;
-    if (t.id === 'f-cur') { draft.currency = t.value; renderSplit(); }
-    else if (t.id === 'f-paid') draft.paidBy = t.value;
-    else if (t.id === 'f-cat') draft.category = t.value;
-    else if (t.id === 'f-date') draft.date = t.value;
-    else if (t.dataset.split && t.type === 'checkbox') { draft.split[t.dataset.split] = t.checked; renderSplit(); }
+    if (ev.target.id === 'f-amount') { draft.amount = ev.target.value; updateEach(); }
+    else if (ev.target.id === 'f-desc') draft.desc = ev.target.value;
   });
   form.addEventListener('click', (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
-    if (b.dataset.mode) setMode(b.dataset.mode);
-    else if (b.hasAttribute('data-close')) $('#expDialog').close();
+    if (b.dataset.payer) { draft.paidBy = b.dataset.payer; renderFormKeep(); }
+    else if (b.dataset.for) {
+      const id = b.dataset.for;
+      const on = draft.forIds.includes(id);
+      draft.forIds = state.members.map((m) => m.id).filter((x) => (x === id ? !on : draft.forIds.includes(x)));
+      renderFormKeep();
+    } else if (b.hasAttribute('data-everyone')) {
+      draft.forIds = draft.forIds.length === state.members.length ? [] : state.members.map((m) => m.id);
+      renderFormKeep();
+    } else if (b.hasAttribute('data-close')) $('#expDialog').close();
     else if (b.hasAttribute('data-save')) saveExpense();
-    else if (b.dataset.all) {
-      state.members.forEach((m) => (draft.split[m.id] = b.dataset.all === '1'));
-      renderSplit();
-    } else if (b.hasAttribute('data-delete')) {
-      if (confirm(`Delete “${draft.desc}”?`)) {
+    else if (b.hasAttribute('data-delete')) {
+      if (confirm('Delete this expense?')) {
         state.expenses = state.expenses.filter((e) => e.id !== draft.id);
         $('#expDialog').close(); save(); toast('Deleted');
       }
@@ -316,19 +266,11 @@
   form.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { ev.preventDefault(); saveExpense(); }
   });
-  // re-render only the split table / share column without losing the caret in the field being typed in
-  function renderSplitKeepFocus(input) {
-    const shares = C.expenseShares({ ...draft, amount: Number(draft.amount) || 0 }, state.rate);
-    if (!input) return renderSplit(); // amount field lives outside the split table, so focus is kept
-    document.querySelectorAll('#f-split .split-row').forEach((row) => {
-      const inp = row.querySelector('[data-split]');
-      if (inp) row.lastElementChild.textContent = shares[inp.dataset.split] ? twd(shares[inp.dataset.split]) : '—';
-    });
-    const note = $('#f-split > .muted:last-child');
-    if (draft.splitMode === 'exact' && note && Number(draft.amount) > 0) {
-      const r = C.exactRemainder(draft);
-      note.textContent = r === 0 ? '✓ Adds up' : `${Math.abs(r).toFixed(2)} ${draft.currency} ${r > 0 ? 'left to assign' : 'too much'}`;
-    }
+  // re-render after a chip tap without the dialog jumping to the top
+  function renderFormKeep() {
+    const y = $('#expDialog').scrollTop;
+    renderForm();
+    $('#expDialog').scrollTop = y;
   }
 
   // ---------- page events ----------

@@ -59,12 +59,11 @@
   function validateExpense(expense, members) {
     const errs = [];
     const ids = new Set(members.map((m) => m.id));
-    if (!expense.desc || !String(expense.desc).trim()) errs.push('Add a description.');
-    if (!(Number(expense.amount) > 0)) errs.push('Amount must be more than 0.');
-    if (!ids.has(expense.paidBy)) errs.push('Choose who paid.');
+    if (!(Number(expense.amount) > 0)) errs.push('Enter the amount.');
+    if (!ids.has(expense.paidBy)) errs.push('Tap who paid.');
     const split = expense.split || {};
     const active = Object.keys(split).filter((id) => (expense.splitMode === 'equal' ? !!split[id] : Number(split[id]) > 0));
-    if (!active.length) errs.push('Pick at least one person to split with.');
+    if (!active.length) errs.push('Tap who it was for.');
     if (active.some((id) => !ids.has(id))) errs.push('Split includes an unknown person.');
     if (expense.splitMode === 'exact' && active.length && exactRemainder(expense) !== 0) {
       const r = exactRemainder(expense);

@@ -5,12 +5,10 @@ Built for a Taiwan trip: amounts are tracked in **TWD**, with **SGD** equivalent
 
 ## Features
 
-- **Log expenses** in TWD (or SGD, which is converted at the trip rate), with description, category, date, payer and notes.
-- **Three ways to split:** equally among selected people, by shares (e.g. 2:1:1), or by exact amounts.
+- **Quick logging:** type the amount in NT$, tap who paid, tap who it was for (everyone by default). A note is optional; the date is filled in automatically. The amount is split equally among the people it was for.
 - **Balances:** what each person paid and owes, in TWD and SGD.
 - **Settle up:** the fewest transfers needed to square everyone up. Tap **Paid** to record a repayment.
 - **Exchange rate:** set `1 SGD = x TWD` by hand, or tap **Live rate** (from open.er-api.com).
-- **Spending by category.**
 - **Share and back up:** copy a share link (the whole log is in the URL), download/restore a JSON backup, or export a CSV for Excel/Sheets.
 
 Data is stored in the browser's `localStorage` on each device. There is no server.
