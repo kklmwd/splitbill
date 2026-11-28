@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d1a">
+<meta name="color-scheme" content="dark">
+<title>Trip Split Bill</title>
+<style>
+  /* Always-dark "Taipei night market" theme: deep indigo night, warm lantern-amber accent */
+  :root {
+    color-scheme: dark;
+    --bg: #0b0d1a; --card: #151830; --card-2: #1c2040; --text: #eef0fb; --muted: #9ba1c4; --line: #2a2f55;
+    --accent: #ffb547; --accent-2: #ff6b5a; --accent-ink: #1d1203; --accent-soft: #3a2d1a;
+    --pos: #5fe3a1; --neg: #ff8080; --warn-bg: #3d2a12; --warn: #ffc86b;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-image: radial-gradient(1200px 500px at 85% -10%, rgba(255, 107, 90, .13), transparent 60%),
+      radial-gradient(900px 500px at -10% 10%, rgba(255, 181, 71, .08), transparent 60%);
+    background-attachment: fixed; min-height: 100vh;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  header { background: rgba(11, 13, 26, .82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line); padding: 14px 16px 10px; position: sticky; top: 0; z-index: 5; }
+  header h1 { margin: 0; font-size: 19px; letter-spacing: .01em; }
+  header h1::before { content: "🏮 "; }
+  .big { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .card { box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.25); }
+  input, select, textarea { background: var(--card-2) !important; }
+  .fab { background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important; border: 0 !important; box-shadow: 0 6px 20px rgba(255, 107, 90, .35) !important; }
+  .rate { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--muted); font-size: 13px; flex-wrap: wrap; }
+  .rate input { width: 80px; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--line);
+    display: flex; padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+  nav button { flex: 1; border: 0; background: none; color: var(--muted); padding: 12px 4px; font: inherit; font-size: 13px; border-radius: 0; }
+  nav button[aria-selected="true"] { color: var(--accent); font-weight: 600; box-shadow: inset 0 3px 0 var(--accent); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+  .card h2 { font-size: 15px; margin: 0 0 10px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .pos { color: var(--pos); } .neg { color: var(--neg); }
+  .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .big { font-size: 22px; font-weight: 700; }
+  input, select, textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 10px; width: 100%; min-width: 0; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 9px 14px; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  button.danger { color: var(--neg); }
+  button.small { padding: 5px 10px; font-size: 13px; }
+  .fab { position: fixed; right: 16px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 6;
+    border-radius: 999px; padding: 14px 20px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { flex: 1; border: 0; border-radius: 0; background: var(--bg); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .exp { padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .exp:first-of-type { border-top: 0; }
+  .date-h { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 16px 0 6px; }
+  .chip { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--text); margin-right: 4px; }
+  .split-row { display: grid; grid-template-columns: 1fr 110px 90px; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+  .split-row input[type=checkbox] { width: 20px; height: 20px; justify-self: start; }
+  .err { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-top: 10px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--accent); margin-top: 4px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  dialog { border: 0; padding: 0; width: min(560px, 100vw - 16px); max-height: calc(100dvh - 24px); border-radius: var(--radius);
+    background: var(--card); color: var(--text); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog form { padding: 16px; }
+  .picks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pick { border-radius: 999px; padding: 10px 16px; min-height: 44px; background: var(--bg); }
+  .pick[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  input.amount::-webkit-outer-spin-button, input.amount::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input.amount { -moz-appearance: textfield; appearance: textfield; font-size: 28px; font-weight: 700; padding: 10px 12px; }
+  button.link { border: 0; background: none; padding: 0 0 0 6px; color: var(--accent); font-size: 13px; text-decoration: underline; }
+  .empty { text-align: center; color: var(--muted); padding: 28px 10px; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(140px + env(safe-area-inset-bottom)); background: var(--text);
+    color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 14px; z-index: 50; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="tripName">Taiwan Trip</h1>
+  <div class="rate">
+    <span>1 SGD =</span>
+    <input id="rate" type="number" step="0.01" min="0" inputmode="decimal" aria-label="TWD per SGD">
+    <span>TWD</span>
+    <button id="fetchRate" class="small">Live rate</button>
+  </div>
+</header>
+
+<main>
+  <section id="tab-expenses"></section>
+  <section id="tab-balances" hidden></section>
+  <section id="tab-settings" hidden></section>
+</main>
+
+<button class="primary fab" id="addBtn">+ Expense</button>
+
+<nav role="tablist">
+  <button role="tab" data-tab="expenses" aria-selected="true">Expenses</button>
+  <button role="tab" data-tab="balances" aria-selected="false">Balances</button>
+  <button role="tab" data-tab="settings" aria-selected="false">People &amp; data</button>
+</nav>
+
+<dialog id="expDialog"><form id="expForm" method="dialog"></form></dialog>
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
